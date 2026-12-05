@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --background: #faf6f0;
+  --foreground: #2f3a33;
+  --cream-surface: #fffdf9;
+  --cream-muted: #f3ece1;
+  --sage-primary: #5f7e68;
+  --sage-soft: #7d9b84;
+  --sage-mist: #e5efe7;
+  --pastel-peach: #f9dfd1;
+  --pastel-butter: #fbf0ce;
+  --pastel-blush: #f5dfe4;
+  --pastel-lavender: #eae4f2;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-cream-surface: var(--cream-surface);
+  --color-cream-muted: var(--cream-muted);
+  --color-sage-primary: var(--sage-primary);
+  --color-sage-soft: var(--sage-soft);
+  --color-sage-mist: var(--sage-mist);
+  --color-pastel-peach: var(--pastel-peach);
+  --color-pastel-butter: var(--pastel-butter);
+  --color-pastel-blush: var(--pastel-blush);
+  --color-pastel-lavender: var(--pastel-lavender);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: "Nunito", "Quicksand", "Plus Jakarta Sans", "Segoe UI",
+    system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@keyframes gentle-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes steam-rise {
+  0% {
+    opacity: 0.2;
+    transform: translateY(2px) scale(0.96);
+  }
+  50% {
+    opacity: 0.65;
+    transform: translateY(-4px) scale(1.03);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translateY(2px) scale(0.96);
+  }
+}
+
+.animate-gentle-float {
+  animation: gentle-float 4.5s ease-in-out infinite;
+}
+
+.animate-steam {
+  animation: steam-rise 3.5s ease-in-out infinite;
+}

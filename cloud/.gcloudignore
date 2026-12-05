@@ -1,0 +1,26 @@
+# Google Cloud Run / Cloud Build ignore rules
+.gcloudignore
+.git
+.gitignore
+
+# Dependencies & local build artifacts (rebuilt cleanly in Cloud Build)
+node_modules/
+.next/
+out/
+build/
+coverage/
+
+# Logs & OS artifacts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.DS_Store
+Thumbs.db
+*.pem
+*.tsbuildinfo
+
+# Exclude private environment files from deployment uploads
+.env
+.env.*
+*.env
