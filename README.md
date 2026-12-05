@@ -1,6 +1,42 @@
 # Deskling
 
-Deskling is a gentle desk pet for study sessions and workdays. This release includes a website, an on-device webcam posture trial, and a Gemini desk-photo tool. The Windows installer, floating pet, voice controls, scheduled reminders, and progress tracking are part of the desktop milestone.
+Deskling is a gentle desk pet for study sessions and workdays. The website includes an on-device posture trial and Gemini desk advice. The Windows app adds a floating pet, local reminders, optional camera checks, and a progress dashboard.
+
+## Windows desktop app
+
+Use Node.js 24 on Windows. Install the root frontend dependencies and the separate Electron dependencies:
+
+```powershell
+npm ci
+npm --prefix desktop ci
+npm --prefix desktop exec -- install-electron
+npm run desktop:dev
+```
+
+The first desktop build downloads and verifies the official MediaPipe pose and object models. Desktop development runs the renderer on port 5174 and opens Deskling’s main window. On the **Camera** page, select **Start posture camera**, then **Calibrate**. Posture checks keep running locally when you minimize Deskling. The pet sits just above the taskbar and shows a bubble when it has a reminder or posture nudge. Enable walking or change its display under **Pet → Taskbar pet**. The tray menu reopens Deskling, shows or hides the pet, pauses reminders, mutes voice, and quits.
+
+### Build and install
+
+```powershell
+npm run desktop:build
+npm run desktop:start
+npm run desktop:package
+```
+
+The final command builds an unsigned x64 NSIS installer at `desktop/release/Deskling-Setup-0.1.2-x64.exe`. Windows may show an unsigned-publisher prompt. The installer bundles the local models and WebAssembly runtime so reminders, vision, and progress can run offline. Desktop packaging uses its own npm package and does not use the web service’s Gemini credentials.
+
+To distribute it, upload that `.exe` as a public GitHub Release asset or to another public download host. Copy the direct HTTPS download link for the `.exe` and set it as `WINDOWS_INSTALLER_URL` in the Cloud Run web service's environment. `/download` shows **Download for Windows** when that URL is configured. Users open the downloaded installer once, then launch Deskling from the Windows Start menu. The npm commands above are for development and packaging.
+
+### Camera checks, voice, and progress
+
+- **Water** looks for a wrist lifting a visible cup or bottle toward the mouth, pausing, then lowering. It reports a sip-like motion and waits for **I drank water** before recording a camera-assisted result. **Log manually** records a self-reported completion.
+- **Eyes** estimates when your head turns away after a screen-facing calibration. It counts only reliably away time, pauses when you turn back or tracking is unclear, and offers a separately recorded timed break without a camera.
+- Windows voice is opt-in under **Audio**. Deskling uses Microsoft Zira when installed and can use another installed English female voice. Mute from the Camera page or tray to stop playback while keeping the bubble visible.
+- Windows settings and progress are saved in Deskling’s local application data. The progress file contains timestamps, estimated tracking durations, and reminder results. **Clear history** removes past records and keeps current reminders pending. Camera frames and audio stay out of the history file.
+
+To link to the separately deployed website, set your teammate’s HTTPS Deskling address in **Settings → Pet**. **Help me adjust my desk** opens the desk-photo tool in your default browser.
+
+## Website
 
 ## Local development
 

@@ -4,3 +4,7 @@ dist/
 .env.*
 !.env.example
 *.log
+desktop/build-assets/
+desktop/renderer/public/tracking/
+desktop/renderer-dist/
+desktop/release/

@@ -1,0 +1,27 @@
+{
+  "name": "deskling-desktop",
+  "version": "0.1.2",
+  "description": "A calm desktop pet that helps you take small breaks",
+  "author": "Deskling",
+  "private": true,
+  "type": "module",
+  "main": "main.mjs",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron . --deskling-dev",
+    "pack:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "app.deskling.desktop",
+    "productName": "Deskling",
+    "artifactName": "Deskling-Setup-${version}-${arch}.${ext}",
+    "directories": {"output":"release","buildResources":"build-assets"},
+    "files": ["*.mjs", "preload.cjs", "renderer-dist/**", "build-assets/icon.png"],
+    "win": {"icon":"build-assets/icon.ico", "signExecutable":false, "target":"nsis"},
+    "nsis": {"oneClick":false,"perMachine":false,"allowElevation":false,"installerIcon":"build-assets/icon.ico","uninstallerIcon":"build-assets/icon.ico"}
+  }
+}

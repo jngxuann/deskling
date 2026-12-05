@@ -177,6 +177,8 @@ legend { font-weight: 700; font-size: .92rem; margin-bottom: 9px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .download-banner { display: grid; grid-template-columns: 1fr minmax(105px, 210px); gap: 20px; align-items: center; padding: clamp(21px, 4vw, 43px); border: 1px solid #dbe5d6; border-radius: 22px; background: var(--sage); margin-bottom: 35px; }
 .download-banner p { margin-top: 10px; }
+.install-steps { margin: 16px 0 0; padding-inline-start: 1.25em; }
+.install-steps li + li { margin-top: 6px; }
 .download-banner .pet { width: min(100%, 195px); justify-self: center; }
 .inner-page > .reminders { padding-bottom: 0; }
 

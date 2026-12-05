@@ -183,8 +183,8 @@ function Trial() {
 }
 
 const desktopFeatures = [
-  { icon: Monitor, title: 'Floating pet', text: 'Keep your companion nearby above other windows.', className: 'sage' },
-  { icon: AudioLines, title: 'Voice controls', text: 'Interact with your pet while working in another app.', className: 'peach' },
+  { icon: Monitor, title: 'Taskbar pet', text: 'Keep your pet just above the taskbar while you work in other apps.', className: 'sage' },
+  { icon: AudioLines, title: 'Optional voice', text: 'Hear your pet’s reminders and posture cues with offline Windows speech.', className: 'peach' },
   { icon: Droplet, title: 'Gentle reminders', text: 'Get nudges for posture, water, eye breaks, and movement.', className: 'blue' },
   { icon: Settings2, title: 'Personal settings', text: 'Choose your pet and adjust how often it checks in.', className: 'sand' },
 ]
@@ -216,16 +216,20 @@ function Download() {
     <section className="download-banner">
       <div>
         <h2>{installer === undefined ? 'Checking Windows availability…' : installer ? 'Get Deskling for Windows' : error ? 'Windows download unavailable' : 'Windows download coming soon'}</h2>
-        <p>{installer ? 'The browser trial is also available anytime.' : 'You can meet the pets and try posture tracking in your browser today.'}</p>
+        <p>{installer ? 'Windows 64-bit (x64) · .exe installer' : 'You can meet the pets and try posture tracking in your browser today.'}</p>
         <div className="hero-actions">
           {installer && <a className="button primary" href={installer}><ArrowDownToLine aria-hidden="true" /> Download for Windows</a>}
           <Link className={`button ${installer ? 'secondary' : 'primary'}`} to="/try">Try in browser <ArrowRight aria-hidden="true" /></Link>
         </div>
+        {installer && <ol className="install-steps" aria-label="How to install Deskling">
+          <li>Open the downloaded <strong>.exe</strong> from Downloads and follow the setup prompts.</li>
+          <li>After setup, open <strong>Deskling</strong> from the Windows Start menu.</li>
+        </ol>}
       </div>
       <Pet pet="cat" />
     </section>
     <section className="reminders" aria-labelledby="desktop-title">
-      <div className="section-heading"><h2 id="desktop-title">Planned for the desktop app</h2></div>
+      <div className="section-heading"><h2 id="desktop-title">What the Windows app adds</h2></div>
       <div className="card-grid">
         {desktopFeatures.map(({ title, text, icon: Icon, className }) => <article className="feature-card" key={title}>
           <span className={`icon-tile ${className}`}><Icon aria-hidden="true" /></span><h3>{title}</h3><p>{text}</p>
@@ -236,11 +240,12 @@ function Download() {
 }
 
 export function App() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
     document.title = pathname === '/try' ? 'Try Deskling' : pathname === '/download' ? 'Download Deskling' : 'Deskling — A little company for your desk'
-    window.scrollTo(0, 0)
-  }, [pathname])
+    if (pathname === '/try' && hash === '#desk-advice') document.getElementById('desk-advice')?.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash])
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
     <header className="site-header">

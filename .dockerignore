@@ -4,6 +4,8 @@
 .aws
 node_modules
 dist
+desktop
+vite.desktop.config.ts
 .env
 .env.*
 *.log
