@@ -1,70 +1,160 @@
 # Deskling
 
-Deskling is a gentle desk pet for study sessions and workdays. This release includes a website, an on-device webcam posture trial, and a Gemini desk-photo tool. The Windows installer, floating pet, voice controls, scheduled reminders, and progress tracking are part of the desktop milestone.
+**Good company. Better workdays.**
 
-## Local development
+Deskling is a friendly desk companion that helps students and desk workers build more comfortable everyday work habits. Meet Clover, a little rabbit that brings posture awareness, personalised workspace guidance and optional voice interaction into one experience.
 
-Install Node.js 24 LTS and npm. From the repository in Windows PowerShell:
+[Try Deskling](https://deskling-348878582920.asia-southeast1.run.app/try) · [Homepage](https://deskling-348878582920.asia-southeast1.run.app/)
 
-```powershell
+Built for **JustBuildLah with Gemini 4**.
+
+## The problem
+
+People spend hours studying or working at desks. Generic ergonomic advice often overlooks limited space, fixed furniture and tight budgets. Even when people know what to change, it can be difficult to remember during a busy day.
+
+Deskling combines a friendly companion with practical guidance tailored to the user's actual workspace, rather than asking them to redesign their entire desk.
+
+## Features
+
+- **Clover, your desk companion:** a friendly mascot that makes workspace wellness feel approachable.
+- **Posture awareness:** browser-based camera tracking using MediaPipe, designed to keep posture processing on the user's device.
+- **Personalised desk advice:** submit a workspace photo and constraints to receive a prioritised, actionable suggestion through Gemini.
+- **Constraint-aware recommendations:** account for limitations such as existing equipment, available space and budget.
+- **Voice interaction:** Gemini Live integration for optional conversations, subject to model availability and server configuration.
+
+The Windows desktop pet and a richer daily wellness routine are part of the product direction. Desktop installer availability should be checked on the download page.
+
+## How it works
+
+1. Open Deskling and meet Clover.
+2. Enable the camera if you want to use posture tracking.
+3. Submit a workspace photo and describe any constraints when you need help adjusting your setup.
+4. Receive a practical suggestion and try it using the equipment you already have.
+5. Return whenever you need another check or a little company.
+
+## Why Deskling?
+
+Unlike a general-purpose chatbot, Deskling brings workspace-specific guidance and local posture awareness together in a companion-oriented interface. Its goal is to make small, realistic improvements part of everyday work rather than a one-off conversation.
+
+## Technology stack
+
+| Technology | Purpose |
+| --- | --- |
+| React, TypeScript and Vite | Web interface |
+| MediaPipe Tasks Vision | On-device posture tracking |
+| Google Gemini API | Multimodal workspace analysis and personalised suggestions |
+| Gemini Live API | Optional voice interaction |
+| Node.js and Express | Backend and API endpoints |
+| Sharp | Workspace image processing |
+| Docker | Container packaging |
+| Google Cloud Run | Application hosting |
+| Google Cloud Build | Continuous build and deployment |
+| Artifact Registry | Container image storage |
+| Secret Manager | Server-side API key management |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[User] --> W[React web app]
+    W --> P[Local MediaPipe posture tracking]
+    P --> W
+    W -->|Submitted photo and constraints| E[Express API on Cloud Run]
+    E -->|Workspace analysis| G[Gemini API]
+    G --> E
+    E -->|Personalised advice| W
+    E -->|Ephemeral token| W
+    W <-->|Optional voice session| L[Gemini Live API]
+    S[Secret Manager] --> E
+```
+
+## Getting started locally
+
+### Prerequisites
+
+- Node.js 24 or later
+- npm
+- Git
+- A Gemini API key and access to the appropriate Gemini models
+- A browser with camera and microphone support
+
+### Installation
+
+```bash
+git clone https://github.com/jngxuann/deskling.git
+cd deskling
 npm ci
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Create a `.env` file in the repository root using `.env.example` as a template.
+
+```dotenv
+GEMINI_API_KEY=your_api_key
+GEMINI_MODEL=your_supported_gemini_model_id
+GEMINI_LIVE_MODEL=your_supported_live_model_id
+WINDOWS_INSTALLER_URL=
+PORT=8080
+```
+
+Use model IDs available to your Gemini API project. Configure the installer URL only when a working Windows installer is available. Never commit `.env` or expose the API key in frontend code.
+
+Start the development server:
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173). Vite serves the site and proxies API and tracker requests to the local Node process on port 8080 by default. Use `.env` or the process environment for configuration. Restart the dev command after editing `.env`.
+Open the frontend URL printed in your terminal. On Windows PowerShell, use `npm.cmd` instead of `npm` if execution policy prevents npm scripts from running.
 
-| Variable | Purpose |
-| --- | --- |
-| `GEMINI_API_KEY` | Server-only key for the Gemini project. |
-| `GEMINI_MODEL` | Exact Gemini 4 model ID available to that project. Use a model that accepts image input and structured text output through the Interactions API. |
-| `GEMINI_LIVE_MODEL` | Optional model override for desk chat. Defaults to `gemini-4-live`. |
-| `WINDOWS_INSTALLER_URL` | Optional, public HTTPS URL for the installer. Leave empty for the coming-soon state. |
-| `PORT` | Runtime HTTP port, default 8080. Cloud Run supplies this automatically. |
+### Checks and production build
 
-The browser trial works with both Gemini variables empty. Desk advice then returns a configuration message after validating the upload. Never prefix the API key with `VITE_`. The top-level `.env` file is ignored by Git and excluded from the Docker build context.
-
-### Browser trial
-
-Choose a pet and position the camera in front of you with a clear view of your head and shoulders. Select **Start camera**, sit comfortably, and select **Calibrate**. Hold the position for about two seconds. Lean forward, sit lower with rounded shoulders, or lean to one side to see the pet’s advice in its speech bubble. It reads sustained posture nudges aloud using browser speech synthesis. Use the speaker button next to its name to mute the voice while keeping the bubble visible. **How’s my posture now?** is optional. Select **Recalibrate** if you move the camera or change seats.
-
-Deskling compares MediaPipe landmarks with your own calibration. Forward lean uses changes in head depth and apparent shoulder width. Slouching uses a drop in head height relative to the shoulders, or upper-body compression. Side leaning uses shoulder tilt and the torso’s shift relative to the hips when visible. Include your waist if you can, and keep the camera in the same position after calibrating. The tracker pauses posture nudges when landmarks are unclear. The browser processes webcam frames locally and downloads the [MediaPipe Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) from Google on camera start. Camera access requires HTTPS or localhost.
-
-For an optional screen-distance estimate, use a webcam on or beside your screen. Measure the distance from your eyes to the screen, enter it in centimetres, and calibrate while facing the camera. Deskling estimates changes from the apparent distance between your eyes and can nudge when it estimates you are closer than about 50 cm. Head turns, webcam placement, and changes in camera zoom affect the estimate. The entered distance and estimates stay in the browser session. [OSHA monitor viewing-distance guidance](https://www.osha.gov/etools/computer-workstations/components/monitors/)
-
-### Gemini Live desk chat
-
-On **Try Deskling**, choose **Start Gemini Live**. Type a question or choose **Turn mic on**, allow microphone access, and ask out loud. Gemini replies with audio and a transcript. Choose **Turn mic off** to stop sending audio and release the microphone. **Share camera with Gemini** is a separate choice that sends up to one frame per second until you stop sharing or end the session. Both controls start off, and posture tracking processes its own camera feed on your device.
-
-The backend issues short-lived, single-use Gemini tokens using `GEMINI_API_KEY`. The browser uses the token to connect directly to Gemini over a WebSocket. Each session ends after five minutes. Deskling keeps chat history in the page and does not save the conversation, microphone audio, or camera frames. The anonymous token endpoint has a per-instance start limit. For a wider deployment, set project usage controls or put the app behind access control. [Gemini Live ephemeral tokens](https://aistudio.google.com/docs/live-api/ephemeral-tokens)
-
-### Desk photo advice
-
-Choose a still JPEG, PNG, or WebP up to 5 MB and 24 megapixels. The preview is local. **Analyze photo** sends one selected photo, the selected constraints, and an optional current reading to the same-origin API. The server verifies and re-encodes the image, strips embedded metadata, and sends it inline to Gemini with interaction storage disabled. Deskling keeps the upload in request memory and does not use persistent photo storage. The tool works while the webcam is off.
-
-`POST /api/desk-advice` accepts multipart form data with a `photo` file, an optional `constraints` JSON array of the trial’s visible options, and an optional `posture` field of `Near baseline`, `Leaning forward`, `Slouching`, or `Leaning to one side`. A successful response contains `kind` (`adjustment` or `more_context`) and `message`. Errors return JSON with an `error` string. `GET /api/config` exposes the public installer URL only.
-
-## Production build
-
-```powershell
+```bash
 npm run check
 npm test
 npm run build
 npm start
 ```
 
-Open [http://localhost:8080](http://localhost:8080). Node serves the React build, direct page URLs, tracker runtime, and API on the same origin. The server binds to `0.0.0.0` and respects `PORT`.
+The production server defaults to port 8080.
 
-## Cloud Run handoff
+## API overview
 
-Build this repository with its Dockerfile. The multi-stage image compiles the frontend and runs the Node server as a non-root user. For a local container run, build for Cloud Run’s Linux amd64 target:
+| Endpoint | Purpose |
+| --- | --- |
+| `POST /api/desk-advice` | Submit a workspace photo, constraints and optional posture context for personalised advice |
+| `POST /api/live/token` | Request a short-lived token for Gemini Live |
+| `/api/config` | Retrieve public application configuration |
 
-```powershell
-docker build --platform linux/amd64 -t deskling .
-docker run --rm -p 8080:8080 --env-file .env deskling
-```
+## Cloud deployment
 
-If you skip the local environment file, omit the `--env-file .env` flag. Open [http://localhost:8080](http://localhost:8080) with the example port.
+Deskling is containerised using the root `Dockerfile` and deployed to Google Cloud Run in `asia-southeast1`. Cloud Build builds the image, pushes it to Artifact Registry and updates the Cloud Run service.
+
+The existing deployment trigger tracks `feat/desktop`. The application has also been merged into `main` for the submission. Keep the branches in sync, or deliberately update the trigger if moving production deployment to `main`.
+
+For deployment, configure the Gemini model environment variables and map `GEMINI_API_KEY` to a Secret Manager secret. The Cloud Run runtime service account must have permission to access that secret.
+
+## Privacy and responsible use
+
+- Camera and microphone access require user permission.
+- Posture tracking is designed to run locally in the browser.
+- Workspace photos submitted for advice are processed by the backend and sent to Gemini for analysis.
+- Optional voice interaction uses Gemini Live when enabled.
+- Deskling provides general workspace comfort guidance, not medical diagnosis or treatment.
+
+## Future direction
+
+- A roaming Windows desktop pet with taskbar companionship.
+- Configurable posture, hydration and movement reminders.
+- Morning priorities and evening reflections.
+- Visual annotations and before-and-after workspace comparisons.
+
+## Team
+
+Built by a two-person team for JustBuildLah with Gemini 4, combining companion experience, ergonomic guidance and cloud deployment.
+
+---
+
+*A little company makes all the difference.*port.
 
 In Cloud Run, deploy the built image or use a source deployment that builds the Dockerfile. Configure `GEMINI_API_KEY` as a Secret Manager reference and set `GEMINI_MODEL` to the project’s enabled Gemini 4 model. Add `WINDOWS_INSTALLER_URL` when the installer is ready. Use Cloud Run’s HTTPS service URL for the browser trial. For a public demo, configure service access to allow the intended audience to reach both the site and the same-origin API. [Cloud Run container contract](https://docs.cloud.google.com/run/docs/container-contract)
 
