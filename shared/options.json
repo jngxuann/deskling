@@ -1,0 +1,5 @@
+{
+  "constraints": ["Laptop only", "Zero budget", "Small desk", "Fixed chair"],
+  "postureSummaries": ["Leaning forward", "Slouching", "Leaning to one side", "Near baseline"],
+  "maxImageBytes": 5242880
+}
