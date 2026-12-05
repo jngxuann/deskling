@@ -34,9 +34,9 @@ For an optional screen-distance estimate, use a webcam on or beside your screen.
 
 ### Gemini Live desk chat
 
-On **Try Deskling**, choose **Start Gemini Live** and type a desk question. Gemini replies with audio and a transcript. **Share camera with Gemini** starts a separate preview and sends up to one frame per second until you stop sharing or end the session. You can chat with the camera off. The browser does not request a microphone, and posture tracking continues to process its own camera feed on your device.
+On **Try Deskling**, choose **Start Gemini Live**. Type a question or choose **Turn mic on**, allow microphone access, and ask out loud. Gemini replies with audio and a transcript. Choose **Turn mic off** to stop sending audio and release the microphone. **Share camera with Gemini** is a separate choice that sends up to one frame per second until you stop sharing or end the session. Both controls start off, and posture tracking processes its own camera feed on your device.
 
-The backend issues short-lived, single-use Gemini tokens using `GEMINI_API_KEY`. The browser uses the token to connect directly to Gemini over a WebSocket. Each session ends after five minutes. Deskling keeps chat history in the page and does not save the conversation or camera frames. The anonymous token endpoint has a per-instance start limit. For a wider deployment, set project usage controls or put the app behind access control. [Gemini Live ephemeral tokens](https://aistudio.google.com/docs/live-api/ephemeral-tokens)
+The backend issues short-lived, single-use Gemini tokens using `GEMINI_API_KEY`. The browser uses the token to connect directly to Gemini over a WebSocket. Each session ends after five minutes. Deskling keeps chat history in the page and does not save the conversation, microphone audio, or camera frames. The anonymous token endpoint has a per-instance start limit. For a wider deployment, set project usage controls or put the app behind access control. [Gemini Live ephemeral tokens](https://aistudio.google.com/docs/live-api/ephemeral-tokens)
 
 ### Desk photo advice
 

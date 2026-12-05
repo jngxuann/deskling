@@ -143,6 +143,8 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
 .advice { margin-top: 18px; scroll-margin-top: 20px; }
 .live-desk { margin-top: 18px; }
 .live-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.mic-active { background: var(--peach); border-color: #cfaa99; color: var(--ink); }
+.mic-active:hover { background: #eacabb; }
 .live-status { margin-top: 8px; font-size: .84rem; }
 .live-status:empty { display: none; }
 .live-preview { display: block; width: min(100%, 375px); max-height: 215px; margin-top: 10px; border-radius: 10px; background: #23382d; }

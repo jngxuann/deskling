@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Camera, MessageCircle, Send, VideoOff, Volume2, VolumeX } from 'lucide-react'
+import { Camera, MessageCircle, Mic, MicOff, Send, VideoOff, Volume2, VolumeX } from 'lucide-react'
 import { createLiveAudio } from './liveAudio'
+import { openLiveMicrophone } from './liveMicrophone'
 
 const socketUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained'
 
 type State = 'idle' | 'connecting' | 'ready'
 type CameraState = 'off' | 'starting' | 'sharing'
+type MicState = 'off' | 'starting' | 'on'
 type Message = { role: 'user' | 'pet'; text: string }
 type Session = {
   request: AbortController
@@ -17,6 +19,9 @@ type Session = {
   camera?: MediaStream
   frames?: number
   cameraRequest?: object
+  microphone?: AbortController
+  sentMicAudio?: boolean
+  replyStarted?: boolean
 }
 type LiveMessage = {
   setupComplete?: object
@@ -40,6 +45,7 @@ function unshare(session: Session, preview: HTMLVideoElement | null) {
 
 function release(session: Session, preview: HTMLVideoElement | null) {
   session.request.abort()
+  session.microphone?.abort()
   window.clearTimeout(session.timer)
   window.clearTimeout(session.expiry)
   unshare(session, preview)
@@ -58,11 +64,13 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
   const transcript = useRef<HTMLOListElement>(null)
   const [state, setState] = useState<State>('idle')
   const [cameraState, setCameraState] = useState<CameraState>('off')
+  const [micState, setMicState] = useState<MicState>('off')
   const [chat, setChat] = useState<Message[]>([])
   const [question, setQuestion] = useState('')
   const [waiting, setWaiting] = useState(false)
   const [error, setError] = useState('')
   const [cameraError, setCameraError] = useState('')
+  const [micError, setMicError] = useState('')
   const [notice, setNotice] = useState('')
 
   useEffect(() => {
@@ -80,6 +88,7 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
       close()
       setState('idle')
       setCameraState('off')
+      setMicState('off')
       setWaiting(false)
     }
     window.addEventListener('pagehide', pageHidden)
@@ -100,7 +109,9 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
     if (session) release(session, preview.current)
     setState('idle')
     setCameraState('off')
+    setMicState('off')
     setCameraError('')
+    setMicError('')
     setWaiting(false)
     setNotice(message)
     setError(failure)
@@ -123,11 +134,13 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
     const parts = content.modelTurn?.parts ?? []
     const text = content.outputTranscription?.text ?? parts.filter((part) => !part.thought).map((part) => part.text ?? '').join('')
     if (text) {
+      const continuesReply = session.replyStarted
+      session.replyStarted = true
       setChat((previous) => {
         const last = previous.at(-1)
-        return last?.role === 'pet'
+        return continuesReply && last?.role === 'pet'
           ? [...previous.slice(0, -1), { role: 'pet', text: last.text + text }]
-          : [...previous, { role: 'pet', text }]
+          : [...previous.slice(-18), { role: 'pet', text }]
       })
     }
     if (!mutedRef.current && !content.interrupted) {
@@ -137,6 +150,7 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
       }
     }
     if (content.turnComplete || content.interrupted) {
+      session.replyStarted = false
       window.clearTimeout(session.timer)
       setWaiting(false)
     }
@@ -248,11 +262,63 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
     }
   }
 
+  function stopMicrophone(session: Session) {
+    const request = session.microphone
+    if (!request) return
+    session.microphone = undefined
+    request.abort()
+    setMicState('off')
+    if (session.sentMicAudio && session.socket?.readyState === WebSocket.OPEN) {
+      session.sentMicAudio = false
+      try { session.socket.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } })) }
+      catch { end('', 'Gemini Live disconnected. Start a new chat to try again.') }
+    }
+  }
+
+  async function startMicrophone() {
+    const session = active.current
+    if (!session || session.microphone || session.socket?.readyState !== WebSocket.OPEN) return
+    setMicError('')
+    if (!navigator.mediaDevices?.getUserMedia || typeof AudioWorkletNode === 'undefined') {
+      setMicError('This browser can’t share the mic here. Try HTTPS or localhost, or type your question.')
+      return
+    }
+    const request = new AbortController()
+    session.microphone = request
+    session.sentMicAudio = false
+    setMicState('starting')
+    const stillRequested = () => active.current === session && session.microphone === request
+    try {
+      await openLiveMicrophone(request.signal, (audio) => {
+        const socket = session.socket
+        if (!stillRequested() || !socket || socket.readyState !== WebSocket.OPEN || socket.bufferedAmount > 256_000) return
+        try {
+          socket.send(JSON.stringify({ realtimeInput: { audio } }))
+          session.sentMicAudio = true
+        } catch {
+          end('', 'Gemini Live disconnected. Start a new chat to try again.')
+        }
+      }, () => {
+        if (!stillRequested()) return
+        stopMicrophone(session)
+        setMicError('The microphone stopped. Turn it on again or type your question.')
+      })
+      if (stillRequested()) setMicState('on')
+    } catch (reason) {
+      if (!stillRequested()) return
+      stopMicrophone(session)
+      setMicError(reason instanceof Error && (reason.name === 'NotAllowedError' || reason.name === 'SecurityError')
+        ? 'Microphone permission was blocked. Allow it in your browser or type your question.'
+        : 'Couldn’t start the microphone. Try again or type your question.')
+    }
+  }
+
   function send(event: FormEvent) {
     event.preventDefault()
     const session = active.current
     const text = question.trim()
-    if (!session?.socket || state !== 'ready' || waiting || !text) return
+    if (!session?.socket || state !== 'ready' || session.microphone || waiting || !text) return
+    session.replyStarted = false
     setChat((previous) => [...previous.slice(-18), { role: 'user', text }])
     setQuestion('')
     setWaiting(true)
@@ -267,13 +333,18 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
       <span className="icon-tile sage"><MessageCircle aria-hidden="true" /></span>
       <div>
         <h2 id="live-title">Ask {petName} about your desk</h2>
-        <p>Type a question and hear a reply from Gemini Live. Share your camera if you want to show your setup. Posture tracking stays on your device.</p>
+        <p>Type or ask out loud and hear a reply from Gemini Live. The mic and camera start off. Posture tracking stays on your device.</p>
       </div>
     </div>
     <div className="live-actions">
       {state === 'idle'
         ? <button type="button" className="button primary" onClick={start}>Start Gemini Live</button>
         : <button type="button" className="button secondary" onClick={() => end('Live chat ended.')}>End Live chat</button>}
+      {state === 'ready' && (micState === 'off'
+        ? <button type="button" className="button secondary" disabled={waiting} onClick={startMicrophone}><Mic aria-hidden="true" /> Turn mic on</button>
+        : <button type="button" className={`button ${micState === 'on' ? 'mic-active' : 'secondary'}`} onClick={() => {
+          if (active.current) stopMicrophone(active.current)
+        }}><MicOff aria-hidden="true" /> {micState === 'starting' ? 'Cancel mic request' : 'Turn mic off'}</button>)}
       {state === 'ready' && (cameraState === 'off'
         ? <button type="button" className="button secondary" onClick={shareCamera}><Camera aria-hidden="true" /> Share camera with Gemini</button>
         : <button type="button" className="button secondary" onClick={() => {
@@ -292,6 +363,10 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
     </p>
     {error && <p className="feedback error" role="alert">{error}</p>}
     {cameraError && <p className="feedback error" role="alert">{cameraError}</p>}
+    {micError && <p className="feedback error" role="alert">{micError}</p>}
+    {state === 'ready' && <p className="live-status" role="status">
+      {micState === 'on' ? 'Mic on · Gemini is listening' : micState === 'starting' ? 'Waiting for microphone access…' : 'Mic off'}
+    </p>}
     <video className="live-preview" ref={preview} hidden={cameraState !== 'sharing'} playsInline muted
       aria-label="Preview of the camera shared with Gemini" />
     {chat.length > 0 && <ol className="live-transcript" ref={transcript} aria-label="Live desk conversation">
@@ -304,7 +379,7 @@ export function LiveDesk({ petName, muted, toggleVoice }: {
       <label htmlFor="live-question">Your desk question</label>
       <input id="live-question" value={question} maxLength={500} onChange={(event) => setQuestion(event.target.value)}
         placeholder="How should I position my laptop?" />
-      <button className="button primary" type="submit" disabled={!question.trim() || waiting}><Send aria-hidden="true" /> Ask {petName}</button>
+      <button className="button primary" type="submit" disabled={!question.trim() || waiting || micState !== 'off'}><Send aria-hidden="true" /> Ask {petName}</button>
     </form>}
     {waiting && <p role="status" className="live-status">{petName} is replying…</p>}
   </section>

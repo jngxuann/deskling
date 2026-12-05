@@ -48,7 +48,7 @@ function installerUrl(raw) {
 app.disable('x-powered-by')
 app.use((_req, res, next) => {
   res.set('X-Content-Type-Options', 'nosniff')
-  res.set('Permissions-Policy', 'camera=(self), microphone=()')
+  res.set('Permissions-Policy', 'camera=(self), microphone=(self)')
   next()
 })
 
