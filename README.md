@@ -168,6 +168,8 @@ The existing deployment trigger tracks `feat/desktop`. The application has also 
 
 For deployment, configure the Gemini model environment variables and map `GEMINI_API_KEY` to a Secret Manager secret. The Cloud Run runtime service account must have permission to access that secret.
 
+Use the Cloud Run HTTPS URL for the browser trial. For a public demo, make sure the intended audience can reach the site and its same-origin API. Before the demo, open `/try` and `/download` directly on the deployed site and check camera permission, calibration, posture nudges, camera stop, Gemini photo advice, and installer availability.
+
 ## Privacy and responsible use
 
 - Camera and microphone access require user permission.
